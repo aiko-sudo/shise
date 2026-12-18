@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f7f1e8">
+<title>拾色 · 注意力训练</title>
+<style>
+:root{
+  --s1:8px; --s2:16px; --s3:24px; --s4:32px; --s6:48px;
+  --bg:#f7f1e8;
+  --card:rgba(255,255,255,.74);
+  --border:rgba(122,84,44,.12);
+  --text:#3a2d20;
+  --text2:#675441;
+  --accent:#e8823c;
+  --accent-deep:#c9651f;
+  --teal:#3f8f7f;
+  --radius:18px;
+  --shadow:0 4px 16px rgba(122,84,44,.10);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:var(--bg); color:var(--text);
+  overflow-x:hidden;
+}
+/* 暖色渐变光晕背景 */
+body::before{
+  content:""; position:fixed; inset:0; z-index:-1;
+  background:
+    radial-gradient(620px 420px at 12% 8%, rgba(255,149,0,.13), transparent 62%),
+    radial-gradient(520px 380px at 88% 16%, rgba(255,105,80,.10), transparent 60%),
+    radial-gradient(560px 440px at 50% 100%, rgba(255,204,0,.10), transparent 62%),
+    var(--bg);
+}
+[hidden]{display:none!important}
+.view{display:none; min-height:100%; padding:var(--s3) var(--s2) calc(var(--s4) + env(safe-area-inset-bottom))}
+.view.on{display:block}
+main{max-width:560px;margin:0 auto}
+
+/* 卡片 */
+.glass{
+  background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+  backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); box-shadow:var(--shadow);
+}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:48px;padding:12px 24px;border:none;border-radius:14px;
+  background:linear-gradient(180deg,#d9742e,var(--accent-deep));color:#fff;font-size:17px;font-weight:600;
+  letter-spacing:.2px;
+  cursor:pointer;user-select:none;transition:transform .12s,opacity .12s;
+  box-shadow:0 2px 8px rgba(201,101,31,.25);
+}
+.btn:active{transform:scale(.97);opacity:.88}
+.btn.ghost{background:rgba(255,255,255,.6);color:var(--accent-deep);border:1px solid var(--border);box-shadow:none}
+h1{font-size:32px;font-weight:700;line-height:1.4;letter-spacing:-.5px}
+h2{font-size:24px;font-weight:600;line-height:1.5;letter-spacing:-.3px}
+.muted{color:var(--text2);font-size:14px;line-height:1.6}
+
+/* ===== 首页 ===== */
+#home .hero{padding:var(--s4) 0 var(--s3);text-align:left}
+#home .hero p{margin-top:var(--s1)}
+.modecard{
+  display:flex;align-items:center;gap:var(--s2);
+  padding:var(--s2);margin-bottom:var(--s2);cursor:pointer;user-select:none;
+  transition:transform .12s;
+}
+.modecard:active{transform:scale(.98)}
+.modeicon{
+  flex:none;width:56px;height:56px;border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+}
+.modeicon svg{width:28px;height:28px}
+.modecard h3{font-size:18px;font-weight:600;line-height:1.5}
+.modecard .muted{margin-top:2px}
+.streakbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:var(--s2);margin-top:var(--s1);
+}
+.streakbar .num{font-size:28px;font-weight:700;color:var(--accent-deep);font-variant-numeric:tabular-nums}
+
+/* ===== 色海寻色 ===== */
+#train .topbar{
+  display:flex;align-items:center;gap:var(--s1);
+  padding:var(--s1) var(--s2);margin-bottom:var(--s2);
+}
+.stat{flex:1;text-align:center}
+.stat .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .k{font-size:12px;color:var(--text2)}
+.recbar{
+  display:flex;align-items:center;justify-content:space-around;
+  padding:10px var(--s2);margin-bottom:var(--s2);font-size:13px;
+}
+.recbar b{color:var(--accent-deep);font-variant-numeric:tabular-nums}
+#grid{
+  display:grid;gap:8px;
+  max-width:560px;margin:0 auto;
+}
+.cell{
+  aspect-ratio:1;border-radius:12px;border:none;cursor:pointer;
+  transition:transform .1s;
+  box-shadow:0 1px 3px rgba(90,60,30,.18);
+}
+.cell:active{transform:scale(.95)}
+.targetbanner{
+  display:flex;align-items:center;gap:var(--s1);
+  padding:var(--s1) var(--s2);margin:var(--s2) 0;
+}
+.swatch{width:32px;height:32px;border-radius:8px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.10)}
+.overlay{
+  position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+  background:rgba(247,241,232,.86);backdrop-filter:blur(10px);
+}
+.overlay .panel{
+  width:min(90vw,400px);padding:var(--s3);text-align:center;
+}
+.overlay .score{font-size:52px;font-weight:800;margin:var(--s2) 0;color:var(--accent-deep);font-variant-numeric:tabular-nums}
+
+/* ===== 户外模式 ===== */
+.moodrow{display:flex;gap:var(--s1);margin:var(--s2) 0}
+.mood{
+  flex:1;min-height:72px;border:1px solid var(--border);border-radius:14px;
+  background:rgba(255,255,255,.6);color:var(--text);cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  font-size:14px;font-weight:600;transition:border-color .15s,background .15s;
+}
+.mood.sel{border-color:var(--accent);background:rgba(232,130,60,.12)}
+.taskcard{padding:var(--s3);text-align:center;margin:var(--s2) 0}
+.bigswatch{
+  width:96px;height:96px;border-radius:24px;margin:var(--s2) auto;
+  box-shadow:0 8px 24px rgba(122,84,44,.22), inset 0 0 0 1px rgba(0,0,0,.08);
+}
+.timer{
+  font-size:56px;font-weight:800;text-align:center;
+  font-variant-numeric:tabular-nums;margin:var(--s3) 0;letter-spacing:1px;
+}
+.walkpanel{padding:var(--s2);margin-top:var(--s2)}
+.histrow{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px var(--s2);border-top:1px solid var(--border);font-size:14px;
+}
+.histrow:first-child{border-top:none}
+.backrow{display:flex;align-items:center;gap:var(--s1);margin-bottom:var(--s2)}
+.backrow .btn{min-height:40px;padding:8px 16px;font-size:14px}
+@media (max-width:400px){ .mood{font-size:13px} .timer{font-size:44px} }
+</style>
+</head>
+<body>
+
+<!-- 首页 -->
+<section id="home" class="view on">
+  <main>
+    <div class="hero">
+      <h1>拾色</h1>
+      <p class="muted">注意力训练 · 选定一个颜色，把它从世界里找出来</p>
+    </div>
+    <div class="modecard glass" id="goTrain">
+      <div class="modeicon" style="background:rgba(232,130,60,.14)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#c9651f" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/><path d="M8 11h6M11 8v6"/></svg>
+      </div>
+      <div>
+        <h3>色海寻色 · 室内训练</h3>
+        <p class="muted">60 秒限时 · 在色块海中找出目标色 · 难度渐进</p>
+      </div>
+    </div>
+    <div class="modecard glass" id="goWalk">
+      <div class="modeicon" style="background:rgba(63,143,127,.12)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#3f8f7f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5l-3 5 1.5 4-2.5 5"/><path d="M12 7.5l3 4 3 1"/><path d="M10.5 16.5l4 5"/></svg>
+      </div>
+      <div>
+        <h3>拾色漫步 · 户外散步</h3>
+        <p class="muted">心情选色 → 任务卡 → 10 分钟散步打卡</p>
+      </div>
+    </div>
+    <div class="streakbar glass">
+      <div>
+        <p class="muted">连续散步</p>
+        <p class="muted" style="font-size:12px">累计 <b id="totalWalks">0</b> 次</p>
+      </div>
+      <div class="num"><span id="streakDays">0</span> 天</div>
+    </div>
+    <div class="glass" style="padding:var(--s2);margin-top:var(--s2)">
+      <p class="muted">色海寻色最佳: <b id="bestTrain">0</b> 分</p>
+    </div>
+  </main>
+</section>
+
+<!-- 色海寻色 -->
+<section id="train" class="view">
+  <main>
+    <div class="backrow">
+      <button class="btn ghost" id="trainBack">返回</button>
+      <span class="muted" id="levelLabel">第 1 关</span>
+    </div>
+    <div class="topbar glass">
+      <div class="stat"><div class="v" id="tScore">0</div><div class="k">得分</div></div>
+      <div class="stat"><div class="v" id="tCombo">x1</div><div class="k">连击</div></div>
+      <div class="stat"><div class="v" id="tTime">60</div><div class="k">秒</div></div>
+    </div>
+    <div class="recbar glass">
+      <span class="muted">最高记录 <b id="recBest">0</b></span>
+      <span class="muted">最高连击 <b id="recCombo">x1</b></span>
+      <span class="muted">本局 <b id="recLive">0</b></span>
+    </div>
+    <div class="targetbanner glass">
+      <div class="swatch" id="targetSwatch"></div>
+      <div><b id="targetName">绿色</b><p class="muted" style="font-size:12px">点击唯一颜色完全一致的色块</p></div>
+    </div>
+    <div id="grid"></div>
+    <div class="overlay" id="trainOverlay" hidden>
+      <div class="panel glass">
+        <h2>时间到</h2>
+        <div class="score" id="finalScore">0</div>
+        <p class="muted" id="finalNote">通关 <span id="finalLevel">1</span> 关 · 最佳 <span id="finalBest">0</span></p>
+        <div style="display:flex;gap:16px;margin-top:24px">
+          <button class="btn ghost" style="flex:1" id="trainQuit">返回</button>
+          <button class="btn" style="flex:1" id="trainAgain">再来一局</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- 户外散步 -->
+<section id="walk" class="view">
+  <main>
+    <div class="backrow">
+      <button class="btn ghost" id="walkBack">返回</button>
+      <span class="muted" id="walkStepLabel">选择今天的心情</span>
+    </div>
+
+    <div id="walkSetup">
+      <div class="moodrow">
+        <button class="mood" data-mood="anxious">烦躁<span class="muted" style="font-size:12px">焦虑</span></button>
+        <button class="mood" data-mood="low">低落<span class="muted" style="font-size:12px">没动力</span></button>
+        <button class="mood" data-mood="calm">平静<span class="muted" style="font-size:12px">随缘</span></button>
+      </div>
+      <div class="taskcard glass" id="taskCard" hidden>
+        <p class="muted">今天的任务卡</p>
+        <div class="bigswatch" id="taskSwatch"></div>
+        <h2 id="taskColorName">绿色</h2>
+        <p class="muted" id="taskDesc">出门寻找所有与这个颜色有关的事物</p>
+        <p class="muted" style="font-size:12px;margin-top:8px">建议时长 10 分钟</p>
+        <button class="btn" id="startWalk" style="width:100%;margin-top:24px">开始散步</button>
+      </div>
+    </div>
+
+    <div id="walkActive" hidden>
+      <div class="glass" style="padding:var(--s3);text-align:center">
+        <p class="muted">正在寻找</p>
+        <div class="bigswatch" id="walkSwatch" style="width:64px;height:64px;border-radius:16px"></div>
+        <h2 id="walkColorName">绿色</h2>
+        <div class="timer" id="walkTimer">00:00</div>
+        <div style="display:flex;gap:16px">
+          <button class="btn ghost" style="flex:1" id="abortWalk">放弃</button>
+          <button class="btn" style="flex:1" id="finishWalk">完成打卡</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="walkHistory" class="glass" style="padding:var(--s2);margin-top:var(--s2)">
+      <p class="muted" style="padding:0 8px 8px">最近记录</p>
+      <div id="histList"></div>
+    </div>
+  </main>
+</section>
+
+<script>
+'use strict';
+/* ================= 状态与持久化 ================= */
+var WKEY = 'colorwalk_v1';
+function defaultState(){
+  return { best:0, bestCombo:1, streakDays:0, lastWalkDay:null, walks:[] };
+}
+function load(){
+  try{
+    var raw = localStorage.getItem(WKEY);
+    if(!raw) return defaultState();
+    var s = JSON.parse(raw);
+    var d = defaultState();
+    for(var k in d) if(!(k in s)) s[k] = d[k];
+    return s;
+  }catch(e){ return defaultState(); }
+}
+var state = load();
+function save(){
+  if(window.__wipe) return;
+  try{ localStorage.setItem(WKEY, JSON.stringify(state)); }catch(e){}
+}
+window.addEventListener('pagehide', save);
+
+/* ================= 视图切换 ================= */
+var views = ['home','train','walk'];
+function show(v){
+  views.forEach(function(id){
+    document.getElementById(id).classList.toggle('on', id===v);
+  });
+  window.scrollTo(0,0);
+}
+
+/* ================= 颜色库 ================= */
+var FAMILIES = [
+  { name:'绿色', hue:145, mood:['anxious','calm'] },
+  { name:'蓝色', hue:210, mood:['anxious','calm'] },
+  { name:'青色', hue:180, mood:['calm'] },
+  { name:'黄色', hue:50,  mood:['low'] },
+  { name:'橙色', hue:28,  mood:['low'] },
+  { name:'红色', hue:0,   mood:['calm'] },
+  { name:'紫色', hue:270, mood:['calm'] },
+  { name:'粉色', hue:330, mood:['calm'] }
+];
+function hsl(h,s,l){ return 'hsl(' + h + ',' + s + '%,' + l + '%)'; }
+
+/* ================= 色海寻色 ================= */
+var T = { score:0, combo:1, level:1, timeLeft:60, timerId:null, target:null };
+
+function renderHome(){
+  document.getElementById('bestTrain').textContent = state.best;
+  document.getElementById('streakDays').textContent = state.streakDays;
+  document.getElementById('totalWalks').textContent = state.walks.length;
+}
+
+function trainLevelConf(level){
+  var n = Math.min(4 + Math.floor((level-1)/2), 8);      // 4x4 → 8x8
+  var jitter = Math.max(28 - level*3, 8);                 // 干扰色偏移收窄
+  return { n:n, jitter:jitter };
+}
+
+function hueToFamName(h){
+  // hue 就近归类到色族名(环形距离)
+  var best = FAMILIES[0], bd = 999;
+  FAMILIES.forEach(function(f){
+    var d = Math.min(Math.abs(h - f.hue), 360 - Math.abs(h - f.hue));
+    if(d < bd){ bd = d; best = f; }
+  });
+  return best.name;
+}
+
+function pickTarget(){
+  // 全色环随机: 每局目标 hue 0-359 任意, 不再限于 8 个固定色族锚点
+  var h = Math.floor(Math.random()*360);
+  var s = 42 + Math.floor(Math.random()*28);
+  var l = 38 + Math.floor(Math.random()*24);
+  return { name:hueToFamName(h), h:h, s:s, l:l };
+}
+
+function startTrain(){
+  T.score=0; T.combo=1; T.level=1; T.timeLeft=60;
+  document.getElementById('tTime').textContent = T.timeLeft;
+  document.getElementById('trainOverlay').hidden = true;
+  show('train');
+  renderTrainHud();
+  buildRound();
+  clearInterval(T.timerId);
+  T.timerId = setInterval(function(){
+    T.timeLeft--;
+    document.getElementById('tTime').textContent = T.timeLeft;
+    if(T.timeLeft <= 0) endTrain();
+  }, 1000);
+}
+
+function buildRound(){
+  var conf = trainLevelConf(T.level);
+  var t = pickTarget();
+  T.target = t;
+  document.getElementById('targetSwatch').style.background = hsl(t.h,t.s,t.l);
+  document.getElementById('targetName').textContent = t.name;
+  document.getElementById('levelLabel').textContent = '第 ' + T.level + ' 关 · ' + conf.n + '×' + conf.n;
+
+  var grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  grid.style.gridTemplateColumns = 'repeat(' + conf.n + ',1fr)';
+
+  var total = conf.n * conf.n;
+  var ans = Math.floor(Math.random()*total);
+  for(var i=0;i<total;i++){
+    (function(i){
+      var b = document.createElement('button');
+      b.className = 'cell';
+      if(i === ans){
+        b.style.background = hsl(t.h,t.s,t.l);
+        b.dataset.ok = '1';
+      }else{
+        var dir = Math.random() < .5 ? -1 : 1;
+        var jh = (t.h + dir * (conf.jitter + Math.random()*conf.jitter) + 360) % 360;
+        var js = Math.max(15, t.s + (Math.random()*24 - 12));
+        var jl = Math.min(78, Math.max(24, t.l + (Math.random()*20 - 10)));
+        b.style.background = hsl(jh, js, jl);
+        b.dataset.ok = '0';
+      }
+      b.addEventListener('click', onCell);
+      grid.appendChild(b);
+    })(i);
+  }
+}
+
+function onCell(e){
+  var ok = e.currentTarget.dataset.ok === '1';
+  if(ok){
+    T.score += 10 * T.combo;
+    T.combo = Math.min(T.combo + 1, 8);
+    if(T.combo > state.bestCombo) state.bestCombo = T.combo;
+    T.level++;
+    T.timeLeft = Math.min(T.timeLeft + 3, 60);
+    document.getElementById('tTime').textContent = T.timeLeft;
+    renderTrainHud();
+    buildRound();
+  }else{
+    T.combo = 1;
+    renderTrainHud();
+  }
+}
+
+function renderTrainHud(){
+  document.getElementById('tScore').textContent = T.score;
+  document.getElementById('tCombo').textContent = 'x' + T.combo;
+  document.getElementById('recBest').textContent = state.best;
+  document.getElementById('recCombo').textContent = 'x' + state.bestCombo;
+  document.getElementById('recLive').textContent = T.score;
+}
+
+function endTrain(){
+  clearInterval(T.timerId);
+  T.timerId = null;
+  T.timeLeft = 0;
+  document.getElementById('tTime').textContent = 0;
+  var isBest = T.score > state.best;
+  if(isBest) state.best = T.score;
+  save();
+  document.getElementById('finalScore').textContent = T.score;
+  document.getElementById('finalLevel').textContent = T.level;
+  document.getElementById('finalBest').textContent = state.best;
+  document.getElementById('finalNote').textContent =
+    '通关 ' + T.level + ' 关' + (isBest ? ' · 新纪录!' : ' · 最佳 ' + state.best);
+  document.getElementById('trainOverlay').hidden = false;
+  renderHome();
+}
+
+function quitTrain(){
+  clearInterval(T.timerId); T.timerId = null;
+  save();
+  renderHome(); show('home');
+}
+
+/* ================= 户外散步 ================= */
+var W = { mood:null, fam:null, startTs:0, timerId:null };
+
+function famForMood(mood){
+  var pool = FAMILIES.filter(function(f){ return f.mood.indexOf(mood) >= 0; });
+  var f = pool[Math.floor(Math.random()*pool.length)];
+  var h = (f.hue + Math.floor(Math.random()*24) - 12 + 360) % 360;
+  return { name:f.name, h:h, s:f.hue===50||f.hue===28 ? 75 : 55, l:f.hue===50||f.hue===28 ? 52 : 45 };
+}
+
+function selectMood(btn){
+  document.querySelectorAll('.mood').forEach(function(b){ b.classList.remove('sel'); });
+  btn.classList.add('sel');
+  W.mood = btn.dataset.mood;
+  W.fam = famForMood(W.mood);
+  var card = document.getElementById('taskCard');
+  card.hidden = false;
+  document.getElementById('taskSwatch').style.background = hsl(W.fam.h, W.fam.s, W.fam.l);
+  document.getElementById('taskColorName').textContent = W.fam.name;
+  var desc = {
+    anxious:'烦躁时适合这个颜色 · 慢下来,在街上把它一件件找出来',
+    low:'低落时适合这个颜色 · 提着精神,主动去捕捉它的踪影',
+    calm:'平静时随缘色 · 纯粹地看,重新感知这个世界'
+  }[W.mood];
+  document.getElementById('taskDesc').textContent = desc;
+  document.getElementById('walkStepLabel').textContent = '任务卡已生成';
+}
+
+function fmtTime(sec){
+  var m = Math.floor(sec/60), s = sec%60;
+  return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+}
+
+function startWalk(){
+  W.startTs = Date.now();
+  document.getElementById('walkSetup').hidden = true;
+  document.getElementById('walkActive').hidden = false;
+  document.getElementById('walkSwatch').style.background = hsl(W.fam.h, W.fam.s, W.fam.l);
+  document.getElementById('walkColorName').textContent = W.fam.name;
+  document.getElementById('walkStepLabel').textContent = '散步中';
+  clearInterval(W.timerId);
+  W.timerId = setInterval(function(){
+    var sec = Math.floor((Date.now() - W.startTs)/1000);
+    document.getElementById('walkTimer').textContent = fmtTime(sec);
+  }, 1000);
+  tickWalk();
+}
+function tickWalk(){
+  var sec = Math.floor((Date.now() - W.startTs)/1000);
+  document.getElementById('walkTimer').textContent = fmtTime(sec);
+}
+
+function finishWalk(){
+  clearInterval(W.timerId); W.timerId = null;
+  var dur = Math.floor((Date.now() - W.startTs)/1000);
+  var today = localDayStr(new Date());
+  var yesterday = localDayStr(new Date(Date.now() - 86400000));
+  if(state.lastWalkDay === yesterday) state.streakDays += 1;
+  else if(state.lastWalkDay !== today) state.streakDays = 1;
+  state.lastWalkDay = today;
+  state.walks.unshift({ day:today, dur:dur, color:W.fam.name, mood:W.mood });
+  if(state.walks.length > 30) state.walks.length = 30;
+  save();
+  document.getElementById('walkSetup').hidden = false;
+  document.getElementById('walkActive').hidden = true;
+  document.getElementById('taskCard').hidden = true;
+  document.querySelectorAll('.mood').forEach(function(b){ b.classList.remove('sel'); });
+  W.mood = null;
+  document.getElementById('walkStepLabel').textContent = '打卡成功 · 明天见';
+  renderHome(); renderHistory();
+}
+
+function abortWalk(){
+  clearInterval(W.timerId); W.timerId = null;
+  document.getElementById('walkSetup').hidden = false;
+  document.getElementById('walkActive').hidden = true;
+  document.getElementById('taskCard').hidden = true;
+  document.querySelectorAll('.mood').forEach(function(b){ b.classList.remove('sel'); });
+  W.mood = null;
+  document.getElementById('walkStepLabel').textContent = '选择今天的心情';
+}
+
+function localDayStr(d){
+  return d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2) + '-' + ('0'+d.getDate()).slice(-2);
+}
+
+function renderHistory(){
+  var box = document.getElementById('histList');
+  box.innerHTML = '';
+  if(!state.walks.length){
+    box.innerHTML = '<p class="muted" style="padding:8px">还没有记录,出门走走吧</p>';
+    return;
+  }
+  state.walks.slice(0,10).forEach(function(w){
+    var row = document.createElement('div');
+    row.className = 'histrow';
+    var left = document.createElement('span');
+    left.textContent = w.day + ' · ' + w.color;
+    var right = document.createElement('span');
+    right.className = 'muted';
+    right.textContent = fmtTime(w.dur);
+    row.appendChild(left); row.appendChild(right);
+    box.appendChild(row);
+  });
+}
+
+/* ================= 接线 ================= */
+document.getElementById('goTrain').addEventListener('click', startTrain);
+document.getElementById('goWalk').addEventListener('click', function(){
+  renderHome(); renderHistory(); show('walk');
+});
+document.getElementById('trainBack').addEventListener('click', quitTrain);
+document.getElementById('trainQuit').addEventListener('click', quitTrain);
+document.getElementById('trainAgain').addEventListener('click', startTrain);
+document.querySelectorAll('.mood').forEach(function(b){
+  b.addEventListener('click', function(){ selectMood(b); });
+});
+document.getElementById('startWalk').addEventListener('click', startWalk);
+document.getElementById('finishWalk').addEventListener('click', finishWalk);
+document.getElementById('abortWalk').addEventListener('click', abortWalk);
+document.getElementById('walkBack').addEventListener('click', function(){
+  if(W.timerId) abortWalk();
+  renderHome(); show('home');
+});
+
+/* ================= 调试钩子(验收用) ================= */
+window.__dbg = {
+  state: function(){ return state; },
+  train: function(){ return T; },
+  walk: function(){ return W; },
+  reloadState: function(){ state = load(); return state; },
+  wipe: function(){ window.__wipe = true; localStorage.removeItem(WKEY); state = defaultState(); }
+};
+
+renderHome();
+</script>
+</body>
+</html>
